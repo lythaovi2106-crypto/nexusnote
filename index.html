@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Patrick+Hand&family=Mali:wght@400;700&family=Itim&family=Charm:wght@400;700&family=Dancing+Script:wght@400;700&family=Pacifico&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Patrick+Hand&family=Mali:wght@400;700&family=Itim&family=Charm:wght@400;700&family=Dancing+Script:wght@400;700&family=Pacifico&family=Lora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, studious, like a well-made paper notebook with a quiet assistant.
    IDEA: a stationer's notebook — paper page on a desk, ink tools in a tray.
@@ -274,6 +274,11 @@ textarea.field{resize:vertical;min-height:90px;line-height:1.5}
 .beauty-btn{position:relative}
 .beauty-btn b{position:absolute;right:2px;bottom:3px;font:700 8px var(--sans);color:#9FE6B0;letter-spacing:.02em}
 .beauty-btn[aria-pressed=true]{background:#24452F!important}
+.beauty-auto{width:auto!important;min-width:52px;padding:0 8px;gap:4px;font-size:11px;font-weight:700}
+.beauty-auto[aria-pressed=true]{background:#24452F!important;color:#9FE6B0!important}
+.beauty-font{height:36px;max-width:170px;border:1px solid #494B53;border-radius:18px;background:#24262C;color:#fff;padding:0 9px;font-size:11px;flex:none}
+.beauty-spinner{display:block;width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:beautyspin .7s linear infinite}
+@keyframes beautyspin{to{transform:rotate(360deg)}}
 .pen-pre{width:28px;height:42px;overflow:hidden;border:0;background:transparent;display:grid;place-items:end center;padding:0;flex:none;border-radius:8px;transition:transform .12s}
 .pen-pre svg{transform:translateY(4px);transition:transform .12s}
 .pen-pre[aria-pressed=true] svg{transform:translateY(-3px)}
@@ -288,7 +293,7 @@ textarea.field{resize:vertical;min-height:90px;line-height:1.5}
 .font-list button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px;text-align:left;font-size:16px;color:var(--ink);display:flex;flex-direction:column;gap:2px;min-height:52px}
 .font-list button span{font-size:13px;color:var(--muted)}
 .font-list button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
-.beauty-chip{position:absolute;z-index:14;background:#24452F;color:#fff;font:600 12px var(--sans);padding:4px 10px;border-radius:12px;pointer-events:none;animation:recp 1.2s infinite}
+.beauty-chip{position:absolute;z-index:14;background:#24452F;color:#fff;font:600 12px var(--sans);padding:4px 10px;border-radius:12px;pointer-events:none}
 .tbox.beauty{white-space:pre-wrap}
 .ruler-ang{position:absolute;left:50%;top:22px;transform:translateX(-50%);font:600 13px var(--sans);color:#3E424B;background:rgba(255,255,255,.85);border:1px solid #CFCAC0;border-radius:12px;padding:2px 10px;min-height:26px;cursor:pointer}
 .ruler-cm{position:absolute;left:12px;bottom:6px;font:500 11px var(--sans);color:#6B6F78}
@@ -591,13 +596,14 @@ details.inline{display:inline}details.inline summary{display:inline;cursor:point
       const links = (opts.links || []).filter(Boolean); const yt = links.filter((u) => /youtu\.?be/.test(u)); const web = links.filter((u) => !/youtu\.?be/.test(u));
       yt.slice(0, 1).forEach((u) => parts.unshift({ file_data: { file_uri: u } }));
       const contents = msgs.map((m, i) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content + (i === msgs.length - 1 && web.length ? '\n\nLink cần đọc: ' + web.join(' ') : '') }, ...(i === msgs.length - 1 ? parts : [])] }));
-      const model = cfg.model || 'gemini-flash-latest';
       const body = { contents }; if (web.length) body.tools = [{ url_context: {} }];
+      if (opts.generationConfig) body.generationConfig = opts.generationConfig;
+      const model = opts.geminiModel || cfg.model || 'gemini-flash-latest';
       const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, { method: 'POST', signal: opts.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.key }, body: JSON.stringify(body) });
       if (!resp.ok) throw await httpErr(resp);
       await readSSE(resp, (j) => { const c = j.candidates && j.candidates[0]; if (c && c.content && c.content.parts) c.content.parts.forEach((p) => { if (p.text && !p.thought) emit(p.text); }); }, opts.signal);
     }
-    if (!text) throw { code: 'unavailable', message: 'AI không trả lời (có thể bị chặn bởi bộ lọc an toàn).' };
+    if (!text && !opts.allowEmpty) throw { code: 'unavailable', message: 'AI không trả lời (có thể bị chặn bởi bộ lọc an toàn).' };
     return { text, truncated: false };
   }
   const sample = (input, opts) => sampleImpl(input, opts);
@@ -1013,7 +1019,7 @@ function encodeContent(c) {
       const x = Math.round(s.pts[i] * 2), y = Math.round(s.pts[i + 1] * 2), p = Math.round(s.pts[i + 2] * 100);
       d.push(x - px, y - py, p - pp); px = x; py = y; pp = p;
     }
-    const o = { i: s.id, k: s.tool, c: s.color, w: s.w, t: s.t0 || 0, d }; if (s.a != null && s.a !== 1) o.a = s.a; return o;
+    const o = { i: s.id, k: s.tool, c: s.color, w: s.w, t: s.t0 || 0, d }; if (s.a != null && s.a !== 1) o.a = s.a; if (s.beautified) o.b = 1; return o;
   });
   const o = { v: 1, s: strokes, it: c.items, tr: c.tr || [], rec: c.rec || [] }; if (c.pt) o.pt = c.pt; return JSON.stringify(o);
 }
@@ -1023,7 +1029,7 @@ function decodeContent(json) {
     const strokes = (o.s || []).map((s) => {
       const pts = []; let x = 0, y = 0, p = 0;
       for (let i = 0; i < s.d.length; i += 3) { x += s.d[i]; y += s.d[i + 1]; p += s.d[i + 2]; pts.push(x / 2, y / 2, p / 100); }
-      const st = { id: s.i, tool: s.k, color: s.c, w: s.w, t0: s.t, pts }; if (s.a != null) st.a = s.a; bboxOf(st); return st;
+      const st = { id: s.i, tool: s.k, color: s.c, w: s.w, t0: s.t, pts }; if (s.a != null) st.a = s.a; if (s.b) st.beautified = true; bboxOf(st); return st;
     });
     const out = { strokes, items: o.it || [], tr: o.tr || [], rec: o.rec || [] }; if (o.pt) out.pt = o.pt; return out;
   } catch (e) { return emptyContent(); }
@@ -1102,7 +1108,7 @@ function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++)
 const AICACHE = { get(k) { const c = LSX.get('nx-ai-cache', {}); const e = c[k]; return e && Date.now() - e.at < 14 * 86400000 ? e.t : null; },
   put(k, t) { const c = LSX.get('nx-ai-cache', {}); c[k] = { t, at: Date.now() }; let ks = Object.keys(c).sort((a, b) => c[a].at - c[b].at); let size = JSON.stringify(c).length; while ((ks.length > 150 || size > 1500000) && ks.length) { const x = ks.shift(); size -= (c[x].t || '').length + 40; delete c[x]; } LSX.set('nx-ai-cache', c); },
   clear() { LSX.set('nx-ai-cache', {}); } };
-async function ai(prompt, { images = [], media = [], links = [], files = [], raw = false, onText, tier = 'default', mode = 'tutor', history = [], signal, feat = 'khác', noCache = false } = {}) {
+async function ai(prompt, { images = [], media = [], links = [], files = [], raw = false, onText, tier = 'default', mode = 'tutor', history = [], signal, feat = 'khác', noCache = false, geminiModel, generationConfig, allowEmpty = false } = {}) {
   if (!aiOn()) throw { code: 'off', message: 'AI chưa bật' };
   const P = AIP(); const u = aiUsage();
   if (P.cap && u.n >= P.cap) throw { code: 'quota_local', message: 'Đã dùng ' + u.n + '/' + P.cap + ' lượt AI hôm nay (giới hạn bạn đặt).' };
@@ -1113,7 +1119,7 @@ async function ai(prompt, { images = [], media = [], links = [], files = [], raw
     history.forEach((h, i) => msgs.push({ role: h.role, content: i === 0 && h.role === 'user' ? sys + '\n\n---\n\n' + h.content : h.content }));
     msgs.push({ role: 'user', content: prompt });
   } else msgs.push({ role: 'user', content: sys ? sys + '\n\n---\n\n' + prompt : prompt });
-  const opts = { modelTier: tier, cache: false };
+  const opts = { modelTier: tier, cache: false }; if (geminiModel) opts.geminiModel = geminiModel; if (generationConfig) opts.generationConfig = generationConfig; if (allowEmpty) opts.allowEmpty = true;
   if (media.length) { if (!aiCaps().audio) throw { code: 'no_audio', message: 'AI đang dùng không nghe được âm thanh' }; opts.images = media.slice(); }
   if (files.length) { if (!aiCaps().pdf) throw { code: 'no_pdf', message: 'AI đang dùng không đọc trực tiếp tệp PDF' }; opts.images = (opts.images || []).concat(files); }
   if (links.length) { if (!aiCaps().links) throw { code: 'no_links', message: 'AI đang dùng không mở được link' }; opts.links = links; }
@@ -2421,7 +2427,7 @@ async function selAction(a) {
   if (a === 'vid') { const L = lecForPage(EDITOR.pid); const ts = EDITOR.c.strokes.filter((s) => sel.ids.has(s.id)).map((s) => s.t0).filter(Boolean); if (!L || !ts.length) return; const v0 = lecTime(L, Math.min(...ts)); const lk = lecLink(L, Math.max(0, v0 - 3));
     modal(`<h2>Thời điểm khi bạn viết</h2><p>Bạn viết đoạn này lúc <strong>${fmtT(v0)}</strong> của “${esc(L.title)}”.</p>${lk ? `<a class="btn primary" href="${esc(lk)}" target="_blank" rel="noopener">Mở video tại ${fmtT(Math.max(0, v0 - 3))} ↗</a>` : '<p class="small muted">Buổi học này không có liên kết video.</p>'}<div class="row" style="justify-content:flex-end"><button class="btn" data-x>Đóng</button></div>`, (m2, close) => { $('[data-x]', m2).onclick = () => close(); }); return; }
   if (a === 'visual') { const blob = AI_IMAGES ? await selImage() : null; const txt = EDITOR.c.items.filter((i) => sel.items.has(i.id) && i.text).map((i) => i.text).join('\n'); clearSel(); visualFlow(txt, { images: blob && !txt ? [blob] : [], from: 'Dựng từ vùng bạn chọn trên trang.' }); return; }
-  if (a === 'beauty') { const ids = new Set(sel.ids); clearSel(); toast('AI đang đọc nét…', 1800); beautify(ids, { manual: true }); return; }
+  if (a === 'beauty') { const ids = new Set(sel.ids); clearSel(); beautify(ids, { manual: true }); return; }
   if (a === 'unbeauty') { const its = EDITOR.c.items.filter((i) => sel.items.has(i.id) && i.orig); clearSel(); its.forEach(unbeautify); return; }
   if (a === 'tr') { const ts = EDITOR.c.strokes.filter((s) => sel.ids.has(s.id)).map((s) => s.t0).filter(Boolean); if (!ts.length) { toast('Nét này không có thời điểm ghi.'); return; } recPlayStrokes(ts); return; }
   if (a === 'speak') { if (!aiOn() || !AI_IMAGES) { toast('Cần AI để đọc chữ viết tay.'); return; } toast('Đang đọc chữ…'); try { const b = await selImage(); const t = await ai('Chép lại chữ viết tay trong ảnh thành văn bản. Chỉ trả văn bản.', { images: [b], tier: 'quick' }); speak(t, /[a-z]/i.test(t) && !/[ăâđêôơư]/i.test(t) ? 'en-slow' : ''); } catch (e) { toast(aiErr(e), 4000); } return; }
@@ -2730,14 +2736,14 @@ function renderToolbar() {
   stage.dataset.tool = t;
   const curCol = t === 'hl' ? EDITOR.hlColor : EDITOR.color;
   const tbtn = (k) => `<button class="icon-btn" type="button" data-tool="${k}" aria-label="${k === 'pen' ? PENS[EDITOR.pen] : TOOL_NAMES[k]}" title="${k === 'pen' ? PENS[EDITOR.pen] : TOOL_NAMES[k]}" aria-pressed="${t === k}">${svgI(TOOL_IC[k])}</button>`;
-  const beautyBtn = `<button class="icon-btn beauty-btn" type="button" data-cmd="beauty" aria-label="Làm đẹp chữ viết tay: ${B.on ? 'đang bật' : 'đang tắt'} (giữ hoặc bấm đúp để chỉnh)" title="Làm đẹp chữ viết tay" aria-pressed="${B.on}">${svgI(TOOL_IC.beauty)}<b>${B.on ? 'ON' : ''}</b></button>`;
+  const beautyBtn = `<button class="icon-btn beauty-btn" type="button" data-cmd="beauty" aria-label="Cài đặt làm đẹp chữ viết tay" title="Cài đặt làm đẹp chữ viết tay">${svgI(TOOL_IC.beauty)}</button><button class="icon-btn beauty-auto" type="button" data-cmd="beauty-auto" aria-label="Tự động làm đẹp (Auto): ${B.on ? 'đang bật' : 'đang tắt'}" title="Tự động làm đẹp (Auto) · ${B.on ? 'đang bật' : 'đang tắt'}" aria-pressed="${B.on}">Auto</button>`;
   if (P.tbCollapsed) {
     tb.innerHTML = `<button class="icon-btn" type="button" data-cmd="expand" aria-label="Mở rộng thanh công cụ">${svgI(TOOL_IC.expand)}</button>${tbtn(t === 'image' ? 'pen' : t)}<span class="sw" style="background:${curCol}" aria-hidden="true"></span><button class="icon-btn" type="button" data-cmd="undo" aria-label="Hoàn tác">${svgI(TOOL_IC.undo)}</button>`;
   } else {
     const cols = t === 'hl' ? HL_COLORS : PEN_COLORS;
     const presets = (S.mem.penPresets || []).slice(0, 10);
     tb.innerHTML = `<button class="icon-btn" type="button" data-cmd="collapse" aria-label="Thu gọn thanh công cụ">${svgI(TOOL_IC.collapse)}</button>` +
-      `<span class="tgrp">${['pen', 'hl', 'eraser', 'lasso'].concat(typeof stageHasPdf === 'function' && stageHasPdf() ? ['tsel'] : []).map(tbtn).join('')}${beautyBtn}</span><span class="sep"></span>` +
+      `<span class="tgrp">${['pen', 'hl', 'eraser', 'lasso'].concat(typeof stageHasPdf === 'function' && stageHasPdf() ? ['tsel'] : []).map(tbtn).join('')}${beautyBtn}</span><select class="beauty-font" id="beautyFont" aria-label="Phông chữ làm đẹp">${BEAUTY_FONTS.map(([f, n]) => `<option value="${esc(f)}" style="font-family:'${esc(f)}',sans-serif" ${B.font === f ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><span class="sep"></span>` +
       `<span class="tgrp">${['shape', 'text', 'sticky'].map(tbtn).join('')}<button class="icon-btn" type="button" data-cmd="image" aria-label="Chèn ảnh" title="Chèn ảnh">${svgI(TOOL_IC.image)}</button>` +
       `<button class="icon-btn" type="button" data-cmd="ruler" aria-label="Thước kẻ" title="Thước kẻ" aria-pressed="${!!EDITOR.ruler}">${svgI(TOOL_IC.ruler)}</button>${tbtn('hand')}</span>` +
       ('<span class="sep"></span><span class="tgrp pentray" role="group" aria-label="Bút yêu thích">' + presets.map((p, i) => `<button class="pen-pre" type="button" data-pre="${i}" aria-label="Bút yêu thích: ${esc(p.name)}" title="${esc(p.name)} — giữ để sửa/xóa" aria-pressed="${presetActive(p)}">${PEN_SVG(p.tool === 'hl' ? p.color : esc(p.color), p.tool === 'hl' ? '#F3EFC8' : '#E9E7E1')}</button>`).join('') + `<button class="icon-btn" type="button" data-cmd="addpre" aria-label="Lưu bút đang dùng thành bút yêu thích" title="Thêm bút yêu thích">${svgI('M12 5v14M5 12h14')}</button></span>`) +
@@ -2750,6 +2756,7 @@ function renderToolbar() {
     EDITOR.tool = k; clearSel(); if (k !== 'tsel' && typeof tsClear === 'function') tsClear(); $('#penPop').hidden = true; renderToolbar(); if (k === 'tsel' && typeof ptOf === 'function' && !ptOf(EDITOR.c)) tsNoLayer(); else if (k === 'tsel') toast(S.mem.prefs.palm === false ? 'Kéo qua chữ để chọn đoạn · chạm một từ để tra nghĩa.' : 'Bút: kéo qua chữ để chọn đoạn · Chạm một từ (bút hoặc ngón tay) để tra nghĩa · Ngón tay kéo = cuộn trang.', 3200); });
   $$('[data-col]', tb).forEach((b) => b.onclick = () => setColor(b.dataset.col));
   const cp = $('#colPick', tb); if (cp) cp.oninput = (e) => setColor(e.target.value);
+  const fontPicker = $('#beautyFont', tb); if (fontPicker) fontPicker.onchange = (e) => applyBeautyFont(e.target.value);
   $$('[data-pre]', tb).forEach((b) => { const i = +b.dataset.pre; let hold = 0;
     b.onclick = () => { if (hold === -1) { hold = 0; return; } const p = S.mem.penPresets[i]; if (presetActive(p)) openPresetPop(i); else applyPreset(p); };
     b.onpointerdown = () => { hold = setTimeout(() => { hold = -1; openPresetPop(i); }, 550); };
@@ -2760,6 +2767,7 @@ function renderToolbar() {
     else if (c === 'image') pickFile('image/*', insertImage);
     else if (c === 'ruler') toggleRuler();
     else if (c === 'beauty') { const pop = $('#penPop'); if (!pop.hidden && pop.dataset.kind === 'beauty') { pop.hidden = true; return; } openBeautyPop(); }
+    else if (c === 'beauty-auto') { toggleAutoBeauty(); }
     else if (c === 'addpre') savePreset();
     else if (c === 'finger') { S.mem.prefs.palm = S.mem.prefs.palm === false; saveDoc(S.mem); renderToolbar(); toast(S.mem.prefs.palm ? 'Ngón tay: cuộn và phóng to. Chỉ bút viết, chọn chữ (ngón tay chạm 1 từ để tra nghĩa).' : 'Ngón tay: viết và chọn như bút. Hai ngón vẫn cuộn/phóng to.', 3600); }
     else if (c === 'collapse' || c === 'expand') { S.mem.prefs.tbCollapsed = c === 'collapse'; saveDoc(S.mem); renderToolbar(); }
@@ -2792,68 +2800,106 @@ function openPresetPop(i) {
 }
 
 /* =================== HANDWRITING BEAUTIFY: ink → clean font text (AI reads the ink) =================== */
-const BEAUTY_FONTS = [['Be Vietnam Pro', 'Chữ in rõ ràng'], ['Patrick Hand', 'Viết tay gọn'], ['Mali', 'Mali tròn'], ['Itim', 'Itim mềm'], ['Charm', 'Charm thư pháp'], ['Dancing Script', 'Dancing Script'], ['Pacifico', 'Pacifico đậm']];
+const BEAUTY_FONTS = [
+  ['Mali', 'Viết tay thanh thoát · Mali'], ['Patrick Hand', 'Viết tay thanh thoát · Patrick Hand'],
+  ['Dancing Script', 'Thư pháp nhẹ · Dancing Script'], ['Be Vietnam Pro', 'Ghi chú gọn gàng · Be Vietnam Pro'],
+  ['Lora', 'Cổ điển / Sách · Lora'], ['JetBrains Mono', 'Đánh máy / Code · JetBrains Mono'],
+  ['Itim', 'Itim mềm'], ['Charm', 'Charm thư pháp'], ['Pacifico', 'Pacifico đậm']
+];
 const BP = () => (S.mem.prefs.beauty = Object.assign({ on: false, font: 'Mali', bold: false, lang: 'auto', unify: true, size: 24, lh: 1.35, delay: 2, keepColor: true }, S.mem.prefs.beauty || {}));
 const BQ = { ids: [], pid: null, timer: 0, warned: false, busy: 0 };
+function clearBeautyQueue() { clearTimeout(BQ.timer); BQ.timer = 0; BQ.ids = []; }
+function toggleAutoBeauty() {
+  const P = BP(); P.on = !P.on;
+  if (!P.on) clearBeautyQueue();
+  saveDoc(S.mem); renderToolbar();
+}
 function beautyQueue(st) {
-  const P = BP(); if (!P.on || st.tool === 'laser') return;
+  const P = BP(); if (!P.on || st.beautified || ['hl', 'shape', 'laser'].includes(st.tool)) return;
   if (!aiOn() || !AI_IMAGES) { if (!BQ.warned) { BQ.warned = true; toast('Làm đẹp chữ cần AI đọc được ảnh. Kết nối AI (Gemini ở bản độc lập) rồi thử lại.', 4500); } return; }
   if (BQ.pid !== EDITOR.pid) { BQ.ids = []; BQ.pid = EDITOR.pid; }
-  BQ.ids.push(st.id); clearTimeout(BQ.timer); BQ.timer = setTimeout(beautyTick, P.delay * 1000);
+  BQ.ids.push(st.id); clearTimeout(BQ.timer); BQ.timer = setTimeout(beautyTick, 700);
 }
 function beautyTick() {
-  if (cur && cur.kind === 'draw') { BQ.timer = setTimeout(beautyTick, 700); return; }
-  const ids = BQ.ids; BQ.ids = []; if (!ids.length || BQ.pid !== EDITOR.pid) return; beautify(new Set(ids));
+  if (cur && cur.kind === 'draw') { BQ.timer = setTimeout(beautyTick, 100); return; }
+  const ids = BQ.ids; BQ.ids = []; BQ.timer = 0;
+  if (!BP().on || !EDITOR.open || !ids.length || BQ.pid !== EDITOR.pid) return;
+  beautify(new Set(ids));
 }
 function inkLinesGuess(strokes, bb) { const hs = strokes.map((s) => s.bb[3] - s.bb[1]).sort((a, b) => a - b); const med = hs[Math.floor(hs.length / 2)] || 20; return Math.max(1, Math.round((bb[3] - bb[1]) / Math.max(18, med * 1.6))); }
+async function beautyCrop(strokes, bb) {
+  const r = [bb[0] - 16, bb[1] - 16, bb[2] + 16, bb[3] + 16];
+  const w = Math.max(1, r[2] - r[0]), h = Math.max(1, r[3] - r[1]), scale = Math.min(1, 800 / w);
+  const cv = document.createElement('canvas'); cv.width = Math.min(800, Math.max(1, Math.ceil(w * scale))); cv.height = Math.max(1, Math.ceil(h * scale));
+  const ctx = cv.getContext('2d', { alpha: false }); if (!ctx) throw new Error('Không tạo được ảnh vùng chữ viết.');
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(scale, 0, 0, scale, -r[0] * scale, -r[1] * scale);
+  strokes.forEach((s) => drawStroke(ctx, Object.assign({}, s, { tool: 'pen', color: '#000000', a: 1 })));
+  return new Promise((resolve, reject) => cv.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Không nén được ảnh vùng chữ viết.')), 'image/jpeg', 0.65));
+}
 async function beautify(ids, { manual = false } = {}) {
-  const P = BP(); const pid = EDITOR.pid; const strokes = EDITOR.c.strokes.filter((s) => ids.has(s.id) && s.tool !== 'hl' && s.tool !== 'shape' && s.tool !== 'laser');
+  const pid = EDITOR.pid; const strokes = EDITOR.c.strokes.filter((s) => ids.has(s.id) && !s.beautified && !s.beautifyPending && !['hl', 'shape', 'laser'].includes(s.tool));
   if (!strokes.length) return;
   if (!aiOn() || !AI_IMAGES) { toast('Làm đẹp chữ cần AI đọc được ảnh.'); return; }
+  strokes.forEach((s) => { s.beautifyPending = true; });
   const bb = strokes.reduce((a, s) => [Math.min(a[0], s.bb[0]), Math.min(a[1], s.bb[1]), Math.max(a[2], s.bb[2]), Math.max(a[3], s.bb[3])], [1e9, 1e9, -1e9, -1e9]);
-  const chip = document.createElement('div'); chip.className = 'beauty-chip'; chip.textContent = '✨ Đang làm đẹp…'; chip.dataset.bb = JSON.stringify(bb); stage.appendChild(chip); placeBeautyChips();
+  const chip = document.createElement('div'); chip.className = 'beauty-chip'; chip.setAttribute('role', 'status'); chip.setAttribute('aria-label', 'Đang làm đẹp chữ viết tay');
+  const spinner = document.createElement('span'); spinner.className = 'beauty-spinner'; chip.appendChild(spinner);
+  chip.dataset.bb = JSON.stringify(bb); stage.appendChild(chip); placeBeautyChips();
   BQ.busy++;
   try {
-    const r = [bb[0] - 14, bb[1] - 14, bb[2] + 14, bb[3] + 14]; const w = clamp((r[2] - r[0]) * 1.6, 240, 1400);
-    const cv = await renderPage(Object.assign({}, EDITOR.meta, { bg: null, template: 'blank' }), { strokes, items: [] }, { width: w, region: r }); const blob = await toBlob(cv);
-    const lang = P.lang === 'vi' ? 'tiếng Việt (có dấu đầy đủ)' : P.lang === 'en' ? 'tiếng Anh' : 'tiếng Việt có dấu hoặc tiếng Anh (có thể lẫn nhau)';
-    const txt = await ai(`Ảnh là chữ viết tay. Đọc và chép lại CHÍNH XÁC thành văn bản ${lang}, giữ nguyên xuống dòng như trong ảnh, sửa lỗi nhận dạng hiển nhiên nhưng KHÔNG viết lại ý. Nếu ảnh chủ yếu là hình vẽ, sơ đồ, công thức phức tạp hoặc không đọc được, trả {"text":"","skip":true}. Trả JSON: {"text":"..."}`, { images: [blob], raw: true, tier: 'quick' });
-    const j = parseJSON(txt) || {}; const text = String(j.text || '').trim();
+    const blob = await beautyCrop(strokes, bb);
+    const text = (await ai('Đọc chính xác chữ viết tay tiếng Việt/tiếng Anh trong ảnh và trả về duy nhất nội dung văn bản tương ứng. Nếu chỉ là hình vẽ, mũi tên hoặc sơ đồ không có chữ, trả về chuỗi rỗng. Không giải thích thêm.', {
+      images: [blob], raw: true, tier: 'quick', feat: 'Làm đẹp chữ', geminiModel: 'gemini-2.5-flash-lite', noCache: true, allowEmpty: true,
+      generationConfig: { thinkingConfig: { thinkingBudget: 0 }, temperature: 0.1, maxOutputTokens: 512 }
+    })).trim();
     if (EDITOR.pid !== pid || !EDITOR.open) return;
-    const still = EDITOR.c.strokes.filter((s) => ids.has(s.id)); if (still.length !== strokes.length) return; // user changed the ink meanwhile
-    if (!text || j.skip) { if (manual) toast('AI không đọc được đoạn này thành chữ (có thể là hình vẽ).', 3200); return; }
+    if (strokes.some((s) => !EDITOR.c.strokes.includes(s))) return;
+    if (!text) { if (manual) toast('AI không nhận diện được chữ trong vùng đã chọn.', 3200); return; }
+    const P = BP();
     const lines = Math.max(text.split('\n').length, 1); const est = clamp(((bb[3] - bb[1]) / Math.max(lines, inkLinesGuess(strokes, bb))) * 0.62, 14, 72);
     const size = P.unify ? P.size : Math.round(est);
     const cols = {}; strokes.forEach((s) => cols[s.color] = (cols[s.color] || 0) + 1); const color = P.keepColor ? Object.entries(cols).sort((a, b) => b[1] - a[1])[0][0] : '#17181C';
     pushUndo(); EDITOR.c.strokes = EDITOR.c.strokes.filter((s) => !ids.has(s.id));
-    const it = { id: uid('i'), type: 'text', x: Math.max(0, bb[0] - 6), y: Math.max(0, bb[1] - 4), w: clamp(Math.max(bb[2] - bb[0] + 60, 160), 120, PAGE_W - Math.max(0, bb[0] - 6)), text, size, font: P.font, bold: P.bold, lh: P.lh, color, beauty: true, orig: strokes.map((s) => ({ id: s.id, tool: s.tool, color: s.color, w: s.w, a: s.a, t0: s.t0, pts: s.pts })) };
+    const it = { id: uid('i'), type: 'text', x: bb[0], y: bb[1], w: clamp(Math.max(bb[2] - bb[0] + 60, 160), 120, Math.max(120, PAGE_W - Math.max(0, bb[0]))), text, size, font: P.font, bold: P.bold, lh: P.lh, color, beauty: true, orig: strokes.map((s) => ({ id: s.id, tool: s.tool, color: s.color, w: s.w, a: s.a, t0: s.t0, pts: s.pts, beautified: true })) };
     EDITOR.c.items.push(it); buildOverlay(); renderBase(); markDirty();
-  } catch (e) { if (manual) toast(aiErr(e), 4000); }
-  finally { BQ.busy--; chip.remove(); }
+  } catch (e) { toast(aiErr(e), 4000); }
+  finally { strokes.forEach((s) => { delete s.beautifyPending; }); BQ.busy--; chip.remove(); }
 }
 function placeBeautyChips() { $$('.beauty-chip', stage).forEach((c) => { const bb = JSON.parse(c.dataset.bb); const [x, y] = toScreen(bb[2], bb[1]); c.style.left = (x + 6) + 'px'; c.style.top = (y - 6) + 'px'; }); }
 function unbeautify(it) {
   if (!it || !it.orig) return; pushUndo(); EDITOR.c.items = EDITOR.c.items.filter((x) => x !== it);
-  it.orig.forEach((s) => { const ns = Object.assign({}, s); bboxOf(ns); EDITOR.c.strokes.push(ns); }); buildOverlay(); renderBase(); markDirty();
+  it.orig.forEach((s) => { const ns = Object.assign({}, s); delete ns.beautified; bboxOf(ns); EDITOR.c.strokes.push(ns); }); buildOverlay(); renderBase(); markDirty();
+}
+function applyBeautyFont(font) {
+  const P = BP(); P.font = font;
+  const selected = EDITOR.sel ? EDITOR.c.items.filter((i) => EDITOR.sel.items.has(i.id) && i.beauty) : [];
+  if (selected.length) {
+    pushUndo(); selected.forEach((i) => {
+      i.font = font;
+      const el = $$('.tbox', overlay).find((box) => box.dataset.id === i.id);
+      if (el) el.style.fontFamily = `'${font}', 'Be Vietnam Pro', sans-serif`;
+    });
+    markDirty();
+  }
+  saveDoc(S.mem); renderToolbar();
 }
 function openBeautyPop() {
   const pop = $('#penPop'); const P = BP(); pop.dataset.kind = 'beauty';
   const sw = (id, on, label) => `<div class="row" style="flex-wrap:nowrap"><span class="small" style="flex:1">${label}</span><button class="switch" role="switch" id="${id}" aria-checked="${on}" aria-label="${label}"><span></span></button></div>`;
   pop.innerHTML = `<strong class="small">Làm đẹp chữ viết tay</strong>
-    <div class="bcard">${sw('bOn', P.on, 'Tự làm đẹp khi viết xong')}<p class="xs muted">Ngừng viết ${P.delay} giây → AI đọc nét và thay bằng chữ đẹp. Nét gốc được giữ: chọn chữ rồi bấm “Trả về nét gốc”. Hình vẽ, sơ đồ được bỏ qua.</p></div>
+    <div class="bcard">${sw('bOn', P.on, 'Tự động làm đẹp (Auto)')}<p class="xs muted">Ngừng viết 700 ms → AI đọc cụm nét mới và thay bằng chữ đẹp. Nét gốc được giữ: chọn chữ rồi bấm “Trả về nét gốc”. Hình vẽ, sơ đồ được bỏ qua.</p></div>
     <div class="bcard"><span class="xs" style="font-weight:600">Phông chữ</span><div class="font-list">${BEAUTY_FONTS.map(([f, n]) => `<button type="button" data-bf="${esc(f)}" aria-pressed="${P.font === f}" style="font-family:'${f}',sans-serif">${n}<span>Ghi chú đẹp · Notes</span></button>`).join('')}</div>${sw('bBold', P.bold, 'Chữ đậm')}${sw('bCol', P.keepColor, 'Giữ màu mực')}</div>
     <div class="bcard"><span class="xs" style="font-weight:600">Ngôn ngữ viết</span><div class="seg sm">${[['auto', 'Tự động Việt + Anh'], ['vi', 'Tiếng Việt'], ['en', 'English']].map(([k, n]) => `<button type="button" data-bl="${k}" aria-pressed="${P.lang === k}">${n}</button>`).join('')}</div></div>
     <div class="bcard">${sw('bUni', P.unify, 'Thống nhất cỡ chữ và giãn dòng')}
       <label class="small" for="bSz">Cỡ chữ: <span id="bSzv">${P.size}</span></label><input type="range" id="bSz" min="14" max="56" step="1" value="${P.size}" ${P.unify ? '' : 'disabled'}>
       <label class="small" for="bLh">Giãn dòng: <span id="bLhv">${P.lh}</span></label><input type="range" id="bLh" min="1" max="2.2" step="0.05" value="${P.lh}"></div>
-    <div class="bcard"><span class="xs" style="font-weight:600">Chờ sau khi ngừng viết</span><div class="seg sm">${[[1.2, 'Nhanh'], [2, 'Vừa'], [3.5, 'Chậm']].map(([k, n]) => `<button type="button" data-bd="${k}" aria-pressed="${P.delay === k}">${n}</button>`).join('')}</div>
-      <p class="xs muted">Muốn làm đẹp chữ cũ: dùng Chọn vùng (lasso) → “Làm đẹp chữ”.</p></div>`;
+    <div class="bcard"><p class="xs muted">Muốn làm đẹp chữ đã có: dùng Chọn vùng (lasso) → “Làm đẹp chữ”.</p></div>`;
   const save = () => { saveDoc(S.mem); renderToolbar(); };
-  const tg = (id, key) => { $('#' + id, pop).onclick = (e) => { P[key] = !P[key]; e.currentTarget.setAttribute('aria-checked', String(P[key])); save(); if (key === 'unify') $('#bSz', pop).disabled = !P.unify; if (key === 'on' && P.on && (!aiOn() || !AI_IMAGES)) toast('Cần kết nối AI đọc được ảnh để làm đẹp chữ.', 4000); }; };
+  const tg = (id, key) => { $('#' + id, pop).onclick = (e) => { P[key] = !P[key]; e.currentTarget.setAttribute('aria-checked', String(P[key])); if (key === 'on' && !P.on) clearBeautyQueue(); save(); if (key === 'unify') $('#bSz', pop).disabled = !P.unify; if (key === 'on' && P.on && (!aiOn() || !AI_IMAGES)) toast('Cần kết nối AI đọc được ảnh để làm đẹp chữ.', 4000); }; };
   tg('bOn', 'on'); tg('bBold', 'bold'); tg('bCol', 'keepColor'); tg('bUni', 'unify');
-  $$('[data-bf]', pop).forEach((b) => b.onclick = () => { P.font = b.dataset.bf; $$('[data-bf]', pop).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); restyleBeauty(); save(); });
+  $$('[data-bf]', pop).forEach((b) => b.onclick = () => { applyBeautyFont(b.dataset.bf); $$('[data-bf]', pop).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
   $$('[data-bl]', pop).forEach((b) => b.onclick = () => { P.lang = b.dataset.bl; $$('[data-bl]', pop).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); save(); });
-  $$('[data-bd]', pop).forEach((b) => b.onclick = () => { P.delay = +b.dataset.bd; $$('[data-bd]', pop).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); save(); });
   $('#bSz', pop).oninput = (e) => { P.size = +e.target.value; $('#bSzv', pop).textContent = P.size; };
   $('#bLh', pop).oninput = (e) => { P.lh = +e.target.value; $('#bLhv', pop).textContent = P.lh; };
   $('#bSz', pop).onchange = $('#bLh', pop).onchange = () => { restyleBeauty(); saveDoc(S.mem); };
