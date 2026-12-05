@@ -2850,7 +2850,7 @@ async function beautify(ids, { manual = false } = {}) {
   try {
     const blob = await beautyCrop(strokes, bb);
     const text = (await ai('Đọc chính xác chữ viết tay tiếng Việt/tiếng Anh trong ảnh và trả về duy nhất nội dung văn bản tương ứng. Nếu chỉ là hình vẽ, mũi tên hoặc sơ đồ không có chữ, trả về chuỗi rỗng. Không giải thích thêm.', {
-      images: [blob], raw: true, tier: 'quick', feat: 'Làm đẹp chữ', geminiModel: 'gemini-2.5-flash-lite', noCache: true, allowEmpty: true,
+      images: [blob], raw: true, tier: 'quick', feat: 'Làm đẹp chữ', geminiModel: 'gemini-3.5-flash-lite', noCache: true, allowEmpty: true,
       generationConfig: { thinkingConfig: { thinkingBudget: 0 }, temperature: 0.1, maxOutputTokens: 512 }
     })).trim();
     if (EDITOR.pid !== pid || !EDITOR.open) return;
