@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hướng dẫn cài Nexus Note</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F5F3EE,#121316);--card:light-dark(#fff,#1C1D22);--ink:light-dark(#17181C,#ECEDEF);--muted:light-dark(#5B606B,#A6AAB4);--line:light-dark(#E4E1D9,#34363E);--accent:light-dark(#3446D4,#8F9BFF)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:820px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:32px;line-height:1.15;margin:0 0 6px}h2{font-size:22px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin:18px 0}
+.n{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;margin-right:10px}
+ol,ul{padding-left:22px}li{margin:6px 0}code{background:color-mix(in srgb,var(--ink) 8%,transparent);padding:1px 6px;border-radius:5px;font-size:15px}
+.muted{color:var(--muted)}.note{border-left:4px solid var(--accent);padding:4px 14px;margin:12px 0}
+a{color:var(--accent)}
+</style>
+</head>
+<body><main>
+<h1>Cài Nexus Note thành app của riêng bạn</h1>
+<p class="muted">Khoảng 15 phút, không cần lập trình, không tốn tiền. Làm một lần trên máy tính (hoặc tablet), sau đó mở trên iPad, tablet Android, điện thoại và web.</p>
+
+<div class="card"><h2><span class="n">1</span>Đưa app lên trang web của bạn</h2>
+<ol>
+<li>Giải nén tệp zip, bạn có thư mục <code>nexus-note</code>.</li>
+<li>Mở <a href="https://app.netlify.com/drop">app.netlify.com/drop</a>, kéo thả cả thư mục <code>nexus-note</code> vào ô Drop.</li>
+<li>Netlify cho một địa chỉ dạng <code>https://ten-ngau-nhien.netlify.app</code>. <strong>Đăng ký tài khoản miễn phí để giữ trang</strong> — trang chưa được nhận sẽ bị xóa sau khoảng một giờ.</li>
+<li>Trong Netlify: Site configuration → Change site name để đặt tên dễ nhớ, ví dụ <code>nexus-cua-toi.netlify.app</code>.</li>
+</ol>
+<p class="muted">Cập nhật phiên bản mới: vào trang Deploys của site, kéo thả thư mục mới vào. Cách khác: GitHub Pages, Cloudflare Pages, Vercel cũng chạy được thư mục này.</p></div>
+
+<div class="card"><h2><span class="n">2</span>Bật AI trợ lý (miễn phí với Gemini)</h2>
+<ol>
+<li>Vào <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a>, đăng nhập Google, bấm <strong>Create API key</strong>, sao chép khóa.</li>
+<li>Trong Nexus Note: <strong>Bộ nhớ AI → Kết nối → Google Gemini</strong>, dán khóa, bấm <strong>Lưu &amp; thử</strong>.</li>
+<li>Model mặc định là <code>gemini-flash-latest</code> (luôn trỏ tới bản Flash mới nhất). Nếu báo lỗi, chép đúng tên model đang miễn phí trong AI Studio rồi dán vào ô Model.</li>
+</ol>
+<div class="note">Gói miễn phí có giới hạn số lần gọi mỗi phút/ngày, và Google có thể dùng nội dung gửi lên để cải thiện sản phẩm. Đừng gửi thông tin nhạy cảm. Khóa chỉ lưu trên trình duyệt của từng thiết bị — nhập lại trên mỗi thiết bị.</div>
+<p class="muted">Muốn dùng AI khác: chọn <strong>API tương thích OpenAI</strong> và nhập địa chỉ, khóa, tên model của nhà cung cấp (ví dụ OpenRouter có một số model miễn phí). Muốn chữ viết tay được nhận dạng thì model phải đọc được ảnh.</p></div>
+
+<div class="card"><h2><span class="n">3</span>Đồng bộ giữa iPad, tablet và web (Supabase miễn phí)</h2>
+<ol>
+<li>Vào <a href="https://supabase.com">supabase.com</a> → Start your project → đăng ký → <strong>New project</strong> (Region: Singapore cho nhanh). Đợi 1–2 phút.</li>
+<li>Mở <strong>SQL Editor</strong> → New query → dán toàn bộ nội dung tệp <code>supabase-setup.sql</code> → <strong>Run</strong>.</li>
+<li>Vào <strong>Project Settings → API</strong> (hoặc nút Connect): chép <strong>Project URL</strong> và <strong>publishable key</strong> (hoặc anon key).</li>
+<li>Trong Nexus Note: <strong>Bộ nhớ AI → Kết nối</strong>, dán URL và key → <strong>Lưu cấu hình</strong> → nhập email, mật khẩu → <strong>Tạo tài khoản</strong>.</li>
+<li>Mở email xác nhận của Supabase, bấm liên kết (trang mở ra báo lỗi cũng không sao), quay lại app bấm <strong>Đăng nhập</strong>.</li>
+<li>Trên thiết bị khác: mở cùng địa chỉ web, nhập cùng URL + key, đăng nhập cùng email.</li>
+</ol>
+<div class="note">Gói miễn phí: 500 MB dữ liệu, 1 GB tệp (ảnh, trang PDF). Dự án miễn phí bị <strong>tạm dừng nếu không dùng 7 ngày</strong> — khi đó vào trang quản trị Supabase bấm khôi phục; dữ liệu vẫn còn. Dùng app hằng tuần là đủ để không bị dừng. Muốn bỏ bước xác nhận email: Authentication → Sign In / Providers → Email → tắt Confirm email.</div>
+<p class="muted">Không cài Supabase vẫn dùng được: dữ liệu khi đó chỉ nằm trên thiết bị đang dùng. Có thể chuyển bằng Sao lưu / Khôi phục (tệp JSON).</p></div>
+
+<div class="card"><h2><span class="n">4</span>Cài lên thiết bị như một app</h2>
+<ul>
+<li><strong>iPad / iPhone:</strong> mở trang bằng Safari → nút Chia sẻ → <strong>Thêm vào MH chính</strong>. Apple Pencil có lực nhấn.</li>
+<li><strong>Tablet Lenovo / Android:</strong> mở bằng Chrome → menu ⋮ → <strong>Cài đặt ứng dụng</strong> (hoặc Thêm vào màn hình chính).</li>
+<li><strong>Máy tính:</strong> Chrome/Edge → biểu tượng cài đặt ở thanh địa chỉ.</li>
+</ul>
+<p class="muted">Sau khi mở một lần, app vẫn chạy khi mất mạng; ghi chú tự đồng bộ khi có mạng trở lại.</p></div>
+
+<div class="card"><h2><span class="n">5</span>Chuyển dữ liệu từ bản trong Claude</h2>
+<ol>
+<li>Trong bản Claude: <strong>Bộ nhớ AI → Sao lưu toàn bộ (JSON)</strong>.</li>
+<li>Trong bản mới: <strong>Bộ nhớ AI → Khôi phục từ bản sao lưu</strong>, chọn tệp vừa tải.</li>
+</ol>
+<div class="note">Nét viết, chữ, thẻ ôn, khái niệm, buổi học, thu thập được chuyển hết. Ảnh và trang PDF đã tải lên kho của Claude <strong>không đi theo</strong> tệp sao lưu — hãy nhập lại các PDF đó trong bản mới.</div></div>
+
+<div class="card"><h2>Khác biệt so với bản trong Claude</h2>
+<ul>
+<li>AI chạy bằng khóa của bạn (Gemini hoặc nhà cung cấp khác) thay vì tài khoản Claude.</li>
+<li>Ghi âm thật trên mọi trình duyệt (cả Safari iPad). Khi đã kết nối Gemini, AI chép lời từng đoạn ~10–14 giây, tự nhận tiếng Việt và tiếng Anh xen kẽ, có thể kèm bản dịch; tệp âm thanh được lưu để nghe lại. Gói Gemini miễn phí có giới hạn số lần gọi mỗi phút — bài giảng dài có thể phải chờ vài giây giữa các đoạn.</li>
+<li>Tóm tắt trực tiếp từ link YouTube (video công khai) và trang web — chỉ có ở bản này khi dùng Gemini.</li>
+<li>Hỏi/tóm tắt cả tài liệu PDF dài: với Gemini, app gửi cả tệp PDF (dưới 18 MB) để AI đọc được bảng và biểu đồ.</li>
+<li>Có thể chọn Claude API làm nhà cung cấp AI, nhưng Claude API <strong>tính phí theo lượt</strong> (không dùng gói Claude Free/Pro). Muốn 0 đồng: dùng Gemini.</li>
+<li>Giới hạn chi phí: Bộ nhớ AI → AI &amp; chi phí — đặt số lượt/ngày, lượt/phút, tắt hẳn AI, hoặc “Chỉ gọi AI khi tôi bấm” (mặc định bật).</li>
+<li>Đọc to dùng giọng đọc có sẵn của thiết bị.</li>
+<li>Nhập PDF: tệp gốc được lưu ngay, trang được vẽ khi bạn mở tới, chữ trích dần ở chế độ nền (bảng trạng thái trong sổ PDF có Tạm dừng / Tiếp tục / Hủy). Đóng trình duyệt giữa chừng thì lần mở sau app tự làm tiếp từ trang chưa xong. OCR chỉ chạy khi bạn yêu cầu.</li>
+<li>Mục <strong>Nguồn</strong> (thư viện nghiên cứu): ở bản này, với Gemini có thể lấy lời thoại YouTube và chép lời tệp âm thanh/video (dưới ~19 MB); khung video YouTube nhúng được để bấm mốc thời gian là tua. Mọi phân tích khác (ý chính, so sánh, thuật ngữ, bảng FACT/SIGNAL…) chạy trên máy, không cần AI.</li>
+<li>Trình duyệt và YouTube vẫn mở ở ứng dụng riêng; dùng chia đôi màn hình hoặc cửa sổ nổi của thiết bị để vừa xem vừa viết.</li>
+</ul></div>
+</main></body>
+</html>
